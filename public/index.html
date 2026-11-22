@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#4fc3ff">
+  <title>Wild Party — online card game</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="bg"><div class="sun"></div></div>
+
+  <!-- ===================== HOME ===================== -->
+  <section id="home" class="screen">
+    <div class="logo" aria-label="Wild Party">
+      <span style="color:var(--red)">W</span><span style="color:var(--yellow);animation-delay:.1s">I</span><span style="color:var(--green);animation-delay:.2s">L</span><span style="color:var(--blue);animation-delay:.3s">D</span>
+      <span class="gap"></span>
+      <span style="color:var(--yellow);animation-delay:.4s">P</span><span style="color:var(--red);animation-delay:.5s">A</span><span style="color:var(--blue);animation-delay:.6s">R</span><span style="color:var(--green);animation-delay:.7s">T</span><span style="color:var(--red);animation-delay:.8s">Y</span><span style="color:var(--yellow);animation-delay:.9s">!</span>
+    </div>
+    <div class="logo-sub">The crazy color-matching card game · 2–4 players</div>
+
+    <div class="home-card panel">
+      <div class="profile">
+        <button class="avatar-btn" id="avatarBtn" title="Change avatar">🦊</button>
+        <input class="txt" id="nameInput" maxlength="16" placeholder="Your name" autocomplete="off">
+      </div>
+      <div class="avatar-grid hidden" id="avatarGrid"></div>
+
+      <div class="lbl">Players</div>
+      <div class="seg" id="playerCount">
+        <button data-n="2">2 players</button><button data-n="3">3 players</button><button data-n="4" class="sel">4 players</button>
+      </div>
+
+      <button class="btn big green" id="btnSolo">🤖 Play vs Bots</button>
+      <button class="btn big blue" id="btnQuick">⚡ Quick Match Online</button>
+      <button class="btn big yellow" id="btnCreate">🏠 Create Private Room</button>
+      <div class="divider">or join a friend</div>
+      <div class="row">
+        <input class="txt" id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off">
+        <button class="btn red" id="btnJoin">Join</button>
+      </div>
+      <div class="home-links">
+        <button class="btn ghost small" style="flex:1" id="btnBrowse">🌍 Rooms</button>
+        <button class="btn ghost small" style="flex:1" id="btnRules">📖 How to play</button>
+        <button class="btn ghost small" style="flex:1" id="btnSettingsHome">⚙️ Settings</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== LOBBY ===================== -->
+  <section id="lobby" class="screen hidden">
+    <div class="lobby-card panel">
+      <div class="lobby-head">
+        <button class="icon-btn" id="lobbyBack" title="Leave">⬅️</button>
+        <div>
+          <div class="lbl">Room code</div>
+          <div class="room-code" id="roomCode">-----</div>
+        </div>
+        <button class="btn small purple" id="btnCopy">🔗 Copy invite link</button>
+        <div style="flex:1"></div>
+        <button class="icon-btn" id="lobbyChat" title="Chat">💬<span class="badge hidden" id="lobbyBadge">0</span></button>
+      </div>
+      <div>
+        <div class="lbl" style="margin-bottom:8px">Players <span id="seatCount"></span></div>
+        <div class="seats-grid" id="seatsGrid"></div>
+      </div>
+      <div>
+        <div class="lbl" style="margin-bottom:8px">House rules <span id="hostNote"></span></div>
+        <div class="settings-list" id="settingsList"></div>
+      </div>
+      <div class="lobby-actions">
+        <button class="btn yellow" id="btnAddBot">🤖 Add bot</button>
+        <button class="btn green" id="btnStart">▶ Start game</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== GAME ===================== -->
+  <section id="game" class="screen hidden">
+    <div id="table">
+      <div id="planet">
+        <span class="tree" style="left:6%;top:30%">🌳</span><span class="tree" style="right:7%;top:28%">🌲</span>
+        <span class="tree" style="left:22%;top:8%">🏠</span><span class="tree" style="right:24%;top:7%">🌴</span>
+        <span class="tree" style="left:12%;bottom:22%">🌻</span><span class="tree" style="right:13%;bottom:22%">🍄</span>
+      </div>
+      <div id="dirRing">
+        <svg viewBox="-110 -110 220 220" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" opacity=".75">
+          <path d="M 0 -100 A 100 100 0 0 1 86.6 50" /><path d="M 86.6 50 l -2 -24 M 86.6 50 l -22 -6" />
+          <path d="M 86.6 50 A 100 100 0 0 1 -86.6 50" transform="rotate(0)" opacity="0" />
+          <path d="M -86.6 50 A 100 100 0 0 1 0 -100" /><path d="M 0 -100 l -22 -8 M 0 -100 l -16 18" />
+          <path d="M 86.6 70 A 100 100 0 0 1 -70 80" /><path d="M -70 80 l 22 6 M -70 80 l 10 -20" />
+        </svg>
+      </div>
+      <div id="seats"></div>
+      <div id="center">
+        <div class="deck-wrap"><div id="deck" title="Draw a card (D)"></div><div class="deck-count" id="deckCount"></div></div>
+        <div class="pile-wrap"><div id="colorRing"></div><div id="pile"></div><div id="hint" class="hidden"></div></div>
+      </div>
+      <div id="hand"></div>
+      <div id="actions">
+        <button class="btn red small hidden" id="btnCatch">🚨 Catch!</button>
+        <button class="btn yellow small hidden" id="btnPass">Keep it ➜ Pass</button>
+        <button class="btn blue small hidden" id="btnDraw">🃏 Draw</button>
+        <button id="btnUno" disabled>UNO!</button>
+      </div>
+      <div id="decision" class="decision panel hidden"></div>
+    </div>
+    <div id="topbar">
+      <button class="icon-btn" id="btnLeave" title="Leave game">🚪</button>
+      <div class="round-pill" id="roundPill">Round <b>1</b></div>
+      <button class="icon-btn" id="btnScores" title="Scoreboard">🏆</button>
+      <div class="spacer"></div>
+      <div id="emoteBar"></div>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="btnSort" title="Sort hand">🔀</button>
+      <button class="icon-btn" id="btnMusic" title="Music">🎵</button>
+      <button class="icon-btn" id="btnSfx" title="Sound effects">🔊</button>
+      <button class="icon-btn" id="btnSettings" title="Settings">⚙️</button>
+      <button class="icon-btn" id="btnChat" title="Chat">💬<span class="badge hidden" id="chatBadge">0</span></button>
+    </div>
+  </section>
+
+  <!-- ===================== CHAT ===================== -->
+  <aside id="chat">
+    <div class="chat-head">💬 Party chat <button class="icon-btn" id="chatClose">✖</button></div>
+    <div id="chatList"></div>
+    <div class="quick emo" id="quickEmo"></div>
+    <div class="quick" id="quickPhrases"></div>
+    <form class="chat-input" id="chatForm">
+      <input class="txt" id="chatInput" maxlength="200" placeholder="Say something…" autocomplete="off">
+      <button class="btn small green" type="submit">Send</button>
+    </form>
+  </aside>
+
+  <div id="fx"></div>
+  <div id="modal" class="hidden"></div>
+
+  <script src="audio.js"></script>
+  <script src="client.js"></script>
+</body>
+</html>

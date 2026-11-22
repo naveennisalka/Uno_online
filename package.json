@@ -1,0 +1,13 @@
+{
+  "name": "wild-party",
+  "version": "1.0.0",
+  "description": "Online multiplayer color-matching card game (2-4 players) with bots, chat, music and animations",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "license": "MIT"
+}
