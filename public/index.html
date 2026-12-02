@@ -21,7 +21,7 @@
       <span class="gap"></span>
       <span style="color:var(--yellow);animation-delay:.4s">P</span><span style="color:var(--red);animation-delay:.5s">A</span><span style="color:var(--blue);animation-delay:.6s">R</span><span style="color:var(--green);animation-delay:.7s">T</span><span style="color:var(--red);animation-delay:.8s">Y</span><span style="color:var(--yellow);animation-delay:.9s">!</span>
     </div>
-    <div class="logo-sub">The crazy color-matching card game · 2–4 players</div>
+    <div class="logo-sub">The crazy color-matching card game · 2–10 players</div>
 
     <div class="home-card panel">
       <div class="profile">
@@ -30,10 +30,8 @@
       </div>
       <div class="avatar-grid hidden" id="avatarGrid"></div>
 
-      <div class="lbl">Players</div>
-      <div class="seg" id="playerCount">
-        <button data-n="2">2 players</button><button data-n="3">3 players</button><button data-n="4" class="sel">4 players</button>
-      </div>
+      <div class="lbl">Players at the table</div>
+      <div class="seg" id="playerCount"></div>
 
       <button class="btn big green" id="btnSolo">🤖 Play vs Bots</button>
       <button class="btn big blue" id="btnQuick">⚡ Quick Match Online</button>
@@ -62,6 +60,7 @@
         </div>
         <button class="btn small purple" id="btnCopy">🔗 Copy invite link</button>
         <div style="flex:1"></div>
+        <button class="icon-btn" id="lobbySettings" title="Settings & themes">⚙️</button>
         <button class="icon-btn" id="lobbyChat" title="Chat">💬<span class="badge hidden" id="lobbyBadge">0</span></button>
       </div>
       <div>
@@ -114,6 +113,7 @@
       <div class="round-pill" id="roundPill">Round <b>1</b></div>
       <button class="icon-btn" id="btnScores" title="Scoreboard">🏆</button>
       <div class="spacer"></div>
+      <button class="icon-btn" id="btnEmote" title="Emotes">😀</button>
       <div id="emoteBar"></div>
       <div class="spacer"></div>
       <button class="icon-btn" id="btnSort" title="Sort hand">🔀</button>

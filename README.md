@@ -1,6 +1,6 @@
 # 🎉 Wild Party — online multiplayer card game
 
-A web-based, real-time multiplayer color-matching card game (classic UNO-style rules) for **2, 3 or 4 players**, with bots, in-game chat, emotes, music, sound effects and animations.
+A web-based, real-time multiplayer color-matching card game (classic UNO-style rules) for **2 to 10 players**, with bots, in-game chat, emotes, themes, music, sound effects and animations. Works on desktop and on phones (upright or sideways).
 
 **No dependencies.** It's plain Node.js, so there's no `npm install`.
 
@@ -18,6 +18,8 @@ node server.js
 The console also prints a **network link** (e.g. `http://192.168.1.20:3000`). Friends on the same Wi-Fi can open it to join you.
 To use a different port: `PORT=8080 node server.js` (Windows PowerShell: `$env:PORT=8080; node server.js`).
 
+On Windows, use the address labeled **Wi-Fi** or **Ethernet**; virtual adapter addresses (such as VMware VMnet) are not reachable by other devices on your Wi-Fi. If another device still cannot connect, allow Node.js through Windows Defender Firewall on **Private networks** and make sure both devices are on the same Wi-Fi (some guest networks block device-to-device connections).
+
 ## 🌍 Play online with friends anywhere
 
 Pick one:
@@ -30,11 +32,14 @@ Pick one:
 ## 🃏 Features
 
 **Game modes**
-- 🤖 Play vs Bots: instant game with 1–3 bots (Easy / Normal / Hard brains)
+- 🤖 Play vs Bots: instant game with 1–9 bots (Easy / Normal / Hard brains)
+- 👥 Tables for 2 to 10 players. Seats arrange themselves around the table; with 7+ players two decks are shuffled together
 - ⚡ Quick Match: auto-joins an open public room
 - 🏠 Private rooms with a 5-letter code and a shareable invite link (`?room=CODE`)
 - 🌍 Browse open public rooms
 - Mix humans and bots in any room. If a player leaves, a bot takes over their hand. Refreshing the page reconnects you to your seat.
+- The phone/browser back button works: lobby → home, in a game it asks before leaving, and it closes pop-ups first
+- Opening the game in a second tab pauses the first one (with a "Play here instead" button) instead of the two fighting
 
 **Official rules**
 - 108-card deck, 7 cards each, dealer rotates every round
@@ -54,12 +59,16 @@ Pick one:
 - 👇 Optional "best card" finger suggestion
 - The deck glows when you have no match · current color ring · direction arrows
 
+**Themes (⚙️ Settings, saved on your device)**
+- Backgrounds: Sunny · Night Party · Ocean · Candy · Space
+- Cards: Classic · Neon · Pastel · Minimal
+
 **Fun stuff**
 - Card deal, play and draw animations, color bursts, screen shake on +4, SKIP/REVERSE/UNO/CAUGHT banners, confetti
 - Procedural background music (calm in menus, bouncier in game) and 24 synthesized sound effects, including a cartoon boing and a sad trombone
 - Chat with quick phrases, chat bubbles over avatars, flying emoji reactions
 - Funny bots that trash-talk 😈
-- Mobile-friendly layout · keyboard shortcuts: **D** draw · **U** UNO · **P** pass · **C** catch · **Enter** chat
+- Mobile-friendly layout (portrait and landscape) · keyboard shortcuts: **D** draw · **U** UNO · **P** pass · **C** catch · **Enter** chat
 
 ## 📁 Files
 

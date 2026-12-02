@@ -8,7 +8,7 @@ const BOT_NAMES = [
   'Lady Luck', 'Professor Plus-Two', 'Grandma Gamble', 'Cardi Bean', 'Mr. Wiggles',
   'Sneaky Pete', 'Duchess Discard', 'Turbo Turtle', 'Noodle Ninja',
 ];
-const BOT_AVATARS = ['🤖', '👾', '🐙', '🦖', '🐸', '🦉', '🐷', '🦄', '🐔', '🐳'];
+const BOT_AVATARS = ['🤖', '👾', '🐙', '🦖', '🐸', '🦉', '🐷', '🦄', '🐔', '🐳', '🐹', '🦝', '🐢', '🦜'];
 
 const LINES = {
   hit: ['Noooo! 😭', 'Why me?!', 'I will remember this...', 'Ouch! My hand is getting heavy', 'Rude! 😤', 'That was personal!'],
@@ -19,7 +19,7 @@ const LINES = {
   lose: ['GG well played 👏', 'Next time...', 'I let you win 😅'],
   caught: ['Oops 🙈', 'Darn it, forgot again!', 'Noooo I was gonna say it!'],
 };
-const pick = a => a[Math.floor(Math.random() * a.length)];
+const pick = a => (a.length ? a[Math.floor(Math.random() * a.length)] : undefined);
 
 function bestColor(hand, excludeId) {
   const counts = { red: 0, yellow: 0, green: 0, blue: 0 };

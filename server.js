@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { EventEmitter } = require('events');
-const { Game, GameError, DEFAULT_SETTINGS, sanitizeSettings, COLORS } = require('./game');
+const { Game, GameError, DEFAULT_SETTINGS, sanitizeSettings, PLAYER_COUNTS } = require('./game');
 const Bot = require('./bot');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -26,7 +26,7 @@ const server = http.createServer((req, res) => {
   if (p === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
   if (p === '/' || !path.extname(p)) p = '/index.html';
   const file = path.normalize(path.join(PUBLIC, p));
-  if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
+  if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
@@ -155,8 +155,9 @@ function hello(ws, msg) {
     sess = { token, id: 'p' + rid(8), name: 'Player', avatar: '🦊', isBot: false, connected: false, score: 0, hand: [] };
     sessions.set(token, sess);
   }
-  if (sess.ws && sess.ws !== ws) { sess.ws.send({ t: 'error', msg: 'Opened in another tab' }); sess.ws.close(); }
+  const old = sess.ws;
   sess.ws = ws; sess.connected = true; sess.awaySince = null; sess.lastSeen = Date.now();
+  if (old && old !== ws) { old.send({ t: 'replaced' }); old.close(); }
   const nm = cleanText(msg.name, 16); if (nm) sess.name = nm;
   if (AVATARS_OK(msg.avatar)) sess.avatar = msg.avatar;
   ws.send({ t: 'welcome', id: sess.id, token: sess.token });
@@ -182,9 +183,9 @@ function createRoom(host, settings) {
 
 function joinRoom(sess, room) {
   if (sess.roomCode === room.code && room.members.includes(sess)) return;
-  leaveRoom(sess, true);
   if (room.game) throw new GameError('That game already started');
   if (room.members.length >= room.settings.maxPlayers) throw new GameError('Room is full');
+  leaveRoom(sess, true);
   room.members.push(sess);
   sess.roomCode = room.code; sess.score = 0; sess.hand = [];
   sess.ws && sess.ws.send({ t: 'chatHistory', list: room.chat });
@@ -194,7 +195,7 @@ function joinRoom(sess, room) {
 
 function makeBot(room) {
   const used = new Set(room.members.map(m => m.name));
-  const name = Bot.BOT_NAMES.filter(n => !used.has(n))[Math.floor(Math.random() * 6)] || 'Bot ' + rid(3);
+  const name = Bot.pick(Bot.BOT_NAMES.filter(n => !used.has(n))) || 'Bot ' + rid(3);
   const usedAv = new Set(room.members.map(m => m.avatar));
   const avatar = Bot.pick(Bot.BOT_AVATARS.filter(a => !usedAv.has(a))) || Bot.pick(Bot.BOT_AVATARS);
   return { id: 'b' + rid(8), name, avatar, isBot: true, connected: true, score: 0, hand: [] };
@@ -222,6 +223,9 @@ function replaceWithBot(room, sess) {
 function leaveRoom(sess, silent) {
   const room = rooms.get(sess.roomCode);
   sess.roomCode = null;
+  // tell the leaver first: the room may be destroyed below (last human out), and the back button
+  // must work even if the room is already gone (server restart, timed out)
+  if (!silent && sess.ws) sess.ws.send({ t: 'left' });
   if (!room) return;
   const i = room.members.indexOf(sess);
   if (i < 0) return;
@@ -235,7 +239,6 @@ function leaveRoom(sess, silent) {
   room.lastKey = -1;
   broadcast(room, []);
   schedule(room);
-  if (!silent && sess.ws) sess.ws.send({ t: 'left' });
 }
 
 function destroyRoom(room) {
@@ -255,6 +258,9 @@ setInterval(() => {
       else if (room.game && away > 180000) { m.roomCode = null; replaceWithBot(room, m); systemChat(room, `🤖 A bot took over for ${m.name}`); broadcast(room, []); schedule(room); }
     }
     if (rooms.has(room.code) && !room.members.some(m => !m.isBot && m.connected) && now - Math.max(...room.members.map(m => m.awaySince || 0)) > 300000) destroyRoom(room);
+  }
+  for (const [token, s] of sessions) {
+    if (!s.connected && !s.roomCode && now - (s.awaySince || now) > 3600000) sessions.delete(token);
   }
 }, 10000);
 
@@ -277,7 +283,7 @@ function view(room, me) {
     players: g.seats.map(s => ({ id: s.id, count: s.hand.length, unoCalled: !!s.unoCalled, score: s.score })),
     hand: mi >= 0 ? me.hand : [],
     playable: mi >= 0 ? g.playableIds(mi) : [],
-    suggest: mi >= 0 && myTurn ? Bot.suggest(g, mi) : null,
+    suggest: mi >= 0 && myTurn ? suggestion(g, mi) : null,
     drawnCardId: myTurn ? g.drawnCardId : null,
     unoVulnerable: g.unoVulnerable,
     canCallUno: mi >= 0 && me.hand.length === 2 && !me.unoCalled && (myTurn || room.settings.jumpIn) && g.phase === 'playing',
@@ -286,6 +292,12 @@ function view(room, me) {
     roundResult: g.roundResult,
   };
   return base;
+}
+
+function suggestion(g, mi) {
+  const key = g.turnKey + ':' + mi;
+  if (!g.suggested || g.suggested.key !== key) g.suggested = { key, id: Bot.suggest(g, mi) };
+  return g.suggested.id;
 }
 
 function broadcast(room, events) {
@@ -340,8 +352,8 @@ function botChatter(room, events) {
   }
 }
 
-const ANIM_GRACE = 1800;
-const BOT_SPEED = Number(process.env.BOT_SPEED) || 1; // >1 = faster bots (testing) // clients play animations before the turn starts
+const ANIM_GRACE = 1800; // clients play animations before the turn starts
+const BOT_SPEED = Number(process.env.BOT_SPEED) || 1; // >1 = faster bots (testing)
 function schedule(room) {
   const g = room.game;
   if (!g) return;
@@ -371,8 +383,12 @@ function schedule(room) {
     }
   }
 
-  if (room.lastKey === g.turnKey) return;
-  room.lastKey = g.turnKey;
+  // Re-plan when the turn changes OR when the player whose turn it is disconnects, comes back or is
+  // replaced by a bot. (Keying on the turn alone froze the game forever when the timer was off.)
+  const who = ['playing', 'firstColor', 'wild4Decision'].includes(g.phase) ? g.seats[g.current] : null;
+  const planKey = g.turnKey + ':' + g.phase + ':' + (who ? who.id + (who.isBot ? 'b' : who.connected ? 'c' : 'd') : '');
+  if (room.lastKey === planKey) return;
+  room.lastKey = planKey;
   clearTimeout(T.turn); clearTimeout(T.bot); clearTimeout(T.round);
   g.deadline = null;
 
@@ -385,7 +401,7 @@ function schedule(room) {
   if (actor.isBot) {
     T.bot = setTimeout(() => autoAct(room, g.turnKey), (1100 + Math.random() * 900 + (g.turnKey === g.roundTurnKey ? 2600 : 0)) / BOT_SPEED);
   } else if (!actor.connected) {
-    T.bot = setTimeout(() => autoAct(room, g.turnKey), 4000);
+    T.bot = setTimeout(() => autoAct(room, g.turnKey), 8000); // time to come back after a refresh
   } else if (room.settings.turnTime) {
     const ms = room.settings.turnTime * 1000;
     const extra = ANIM_GRACE + (g.turnKey === g.roundTurnKey ? 2600 : 0);
@@ -478,7 +494,7 @@ function handle(sess, msg) {
       return;
     }
     case 'quick': {
-      const max = [2, 3, 4].includes(Number(msg.maxPlayers)) ? Number(msg.maxPlayers) : null;
+      const max = PLAYER_COUNTS.includes(Number(msg.maxPlayers)) ? Number(msg.maxPlayers) : null;
       let r = [...rooms.values()].find(x => x.settings.isPublic && !x.game && x.members.length < x.settings.maxPlayers &&
         (!max || x.settings.maxPlayers === max) && x.members.some(m => !m.isBot && m.connected));
       if (!r) r = createRoom(sess, { ...DEFAULT_SETTINGS, maxPlayers: max || 4, isPublic: true });
@@ -572,10 +588,15 @@ function handle(sess, msg) {
 
 server.listen(PORT, '0.0.0.0', () => {
   const nets = require('os').networkInterfaces();
-  const lan = Object.values(nets).flat().filter(n => n && n.family === 'IPv4' && !n.internal).map(n => n.address);
+  const lan = Object.entries(nets).flatMap(([name, addresses]) =>
+    /^VMware Network Adapter VMnet/i.test(name) ? [] :
+      (addresses || [])
+        .filter(n => n && n.family === 'IPv4' && !n.internal)
+        .map(n => ({ name, address: n.address }))
+  );
   console.log('\n  🎉 Wild Party is running!\n');
   console.log(`  ➜ On this computer:   http://localhost:${PORT}`);
-  for (const ip of lan) console.log(`  ➜ On your network:    http://${ip}:${PORT}`);
+  for (const { name, address } of lan) console.log(`  ➜ On your network (${name}): http://${address}:${PORT}`);
   console.log('\n  Share the network link with friends on the same Wi-Fi, or deploy online (see README).\n');
 });
 

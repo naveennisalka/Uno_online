@@ -179,6 +179,8 @@
     if (!ctx || timer) return;
     nextTime = ctx.currentTime + 0.1;
     timer = setInterval(() => {
+      // background tabs throttle timers; skip missed beats instead of playing them all at once
+      if (nextTime < ctx.currentTime - 0.05) nextTime = ctx.currentTime + 0.05;
       while (nextTime < ctx.currentTime + 0.15) {
         try { scheduleStep(step, nextTime); } catch (e) { /* ignore */ }
         nextTime += 60 / bpm() / 4;

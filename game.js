@@ -15,25 +15,33 @@ function shuffle(a) {
   return a;
 }
 
-function buildDeck() {
+const MIN_PLAYERS = 2;
+const MAX_PLAYERS = 10;
+const PLAYER_COUNTS = Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, k) => k + MIN_PLAYERS);
+// one 108-card deck for up to 6 players, two shuffled together for 7-10 so nobody runs dry
+const decksFor = n => (n >= 7 ? 2 : 1);
+
+function buildDeck(copies = 1) {
   const d = [];
-  let id = 0;
-  for (const color of COLORS) {
-    d.push({ id: id++, color, value: '0' });
-    for (let n = 1; n <= 9; n++) {
-      d.push({ id: id++, color, value: String(n) });
-      d.push({ id: id++, color, value: String(n) });
+  let id = 0; // ids stay unique across copies
+  for (let k = 0; k < copies; k++) {
+    for (const color of COLORS) {
+      d.push({ id: id++, color, value: '0' });
+      for (let n = 1; n <= 9; n++) {
+        d.push({ id: id++, color, value: String(n) });
+        d.push({ id: id++, color, value: String(n) });
+      }
+      for (const v of ['skip', 'reverse', 'draw2']) {
+        d.push({ id: id++, color, value: v });
+        d.push({ id: id++, color, value: v });
+      }
     }
-    for (const v of ['skip', 'reverse', 'draw2']) {
-      d.push({ id: id++, color, value: v });
-      d.push({ id: id++, color, value: v });
+    for (let i = 0; i < 4; i++) {
+      d.push({ id: id++, color: 'wild', value: 'wild' });
+      d.push({ id: id++, color: 'wild', value: 'wild4' });
     }
   }
-  for (let i = 0; i < 4; i++) {
-    d.push({ id: id++, color: 'wild', value: 'wild' });
-    d.push({ id: id++, color: 'wild', value: 'wild4' });
-  }
-  return shuffle(d); // 108 cards
+  return shuffle(d); // 108 cards per copy
 }
 
 function cardPoints(c) {
@@ -57,7 +65,7 @@ const DEFAULT_SETTINGS = {
 function sanitizeSettings(s, prev = DEFAULT_SETTINGS) {
   const o = { ...prev };
   if (!s || typeof s !== 'object') return o;
-  if ([2, 3, 4].includes(Number(s.maxPlayers))) o.maxPlayers = Number(s.maxPlayers);
+  if (PLAYER_COUNTS.includes(Number(s.maxPlayers))) o.maxPlayers = Number(s.maxPlayers);
   for (const k of ['stacking', 'sevenO', 'jumpIn', 'drawToMatch', 'isPublic']) if (k in s) o[k] = !!s[k];
   if ([0, 100, 200, 300, 500].includes(Number(s.scoreTarget))) o.scoreTarget = Number(s.scoreTarget);
   if ([0, 15, 20, 30, 45, 60].includes(Number(s.turnTime))) o.turnTime = Number(s.turnTime);
@@ -88,7 +96,7 @@ class Game {
   // ---------------------------------------------------------- round setup
   startRound() {
     this.round++;
-    this.deck = buildDeck();
+    this.deck = buildDeck(decksFor(this.n));
     this.discard = [];
     this.direction = 1;
     this.pendingDraw = 0;
@@ -504,4 +512,4 @@ class Game {
   }
 }
 
-module.exports = { Game, GameError, COLORS, buildDeck, cardPoints, DEFAULT_SETTINGS, sanitizeSettings, shuffle };
+module.exports = { Game, GameError, COLORS, buildDeck, decksFor, cardPoints, DEFAULT_SETTINGS, sanitizeSettings, shuffle, MIN_PLAYERS, MAX_PLAYERS, PLAYER_COUNTS };
